@@ -1,0 +1,62 @@
+/* ==========================================================
+   Responsive layout (tablet → mobile)
+   ========================================================== */
+@media (max-width: 1100px) {
+  .nav a { padding: 9px 11px; }
+  .logo-text { display: none; }
+  .logo { padding: 0 14px; }
+}
+
+@media (max-width: 860px) {
+  :root { --topbar-h: 62px; }
+  /* nav moves to a bottom dock */
+  .nav {
+    position: fixed; left: 50%; bottom: max(10px, env(safe-area-inset-bottom)); transform: translateX(-50%);
+    margin: 0; z-index: 16; padding: 5px;
+  }
+  .nav a { flex-direction: column; gap: 1px; padding: 6px 10px; font-size: .68rem; }
+  .nav-ico { font-size: 1.05rem; }
+  .topbar { justify-content: space-between; }
+  .section { padding-bottom: 92px; }
+  .section-garden { padding-bottom: 96px; }
+  .garden-controls { bottom: 170px; }
+  .toast { bottom: 96px; }
+  .tl-item, .tl-item:nth-child(even) { grid-template-columns: 1fr; gap: 0; padding-left: 34px; }
+  .tl-item .tl-card, .tl-item:nth-child(even) .tl-card { grid-column: 1; text-align: left; }
+  .timeline::before { left: 12px; }
+  .tl-dot { left: 12px; }
+  .mz-layout { grid-template-columns: 1fr; justify-items: center; }
+  .lb-bar { bottom: 18px; }
+}
+
+@media (max-width: 560px) {
+  .nav a { padding: 6px 7px; min-width: 46px; justify-content: center; }
+  .nav-txt { font-size: .62rem; }
+  .hud-chip { gap: 8px; padding: 0 6px 0 12px; font-size: .85rem; }
+  .chip-ring { display: none; }
+  .panel { padding: 18px 14px; border-radius: 22px; }
+  .polaroid-board { grid-template-columns: repeat(2, 1fr); gap: 16px; }
+  .polaroid figcaption { font-size: 1rem; }
+  .mm-grid { grid-template-columns: repeat(3, 1fr); }
+  .welcome-actions .btn { width: 100%; }
+  .modal-card { padding: 30px 18px 22px; }
+  .lb-nav { width: 44px; height: 44px; top: auto; bottom: 74px; transform: none; }
+  .lb-nav:hover { transform: none; }
+  .lightbox-frame img { max-height: 58vh; }
+  .garden-hint { font-size: .98rem; }
+  .sound-panel { right: -4px; }
+  .q-buttons { flex-direction: column; }
+  .letter-paper { padding: 26px 18px; }
+}
+
+@media (max-height: 560px) and (orientation: landscape) {
+  .welcome-name { font-size: clamp(3rem, 10vh, 5rem); }
+  .welcome-sub { margin: .5em auto 1em; }
+  .welcome-hint { display: none; }
+  .section { padding-top: calc(var(--topbar-h) + 8px); }
+}
+
+@media (hover: none) {
+  .polaroid:hover { --lift: 0px; }
+  .game-card:hover { transform: none; }
+}

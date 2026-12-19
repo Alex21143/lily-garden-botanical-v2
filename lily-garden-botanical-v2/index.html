@@ -1,0 +1,316 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+  <title>A Year in Bloom</title>
+  <meta name="description" content="An interactive 3D lily garden: a year of memories, a letter, and one question." />
+  <meta name="theme-color" content="#1d1626" />
+  <link rel="icon" href="data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 64 64'%3E%3Ctext y='52' font-size='52'%3E%F0%9F%8C%B8%3C/text%3E%3C/svg%3E" />
+
+  <link rel="stylesheet" href="css/styles.css" />
+  <link rel="stylesheet" href="css/animations.css" />
+  <link rel="stylesheet" href="css/games.css" />
+  <link rel="stylesheet" href="css/experience.css" />
+  <link rel="stylesheet" href="css/responsive.css" />
+
+  <!-- Three.js (r187) is bundled locally in vendor/ so the site works offline and never breaks
+       if a CDN changes. To load it from a CDN instead, replace the path below with:
+       "https://cdn.jsdelivr.net/npm/three@0.187.0/build/three.module.js" -->
+  <script type="importmap">
+    { "imports": { "three": "./vendor/three.module.min.js" } }
+  </script>
+</head>
+<body class="is-loading">
+
+  <!-- Shown only if the page is opened by double-clicking (file://). -->
+  <div id="file-warning" class="file-warning" hidden>
+    <div class="glass card">
+      <h2>Almost there 🌷</h2>
+      <p>This garden needs a tiny local server to bloom. In VS Code, right-click <code>index.html</code> and choose <strong>Open with Live Server</strong>.</p>
+      <p class="muted">Details are in README.md → "Run it locally".</p>
+    </div>
+  </div>
+  <script>
+    if (location.protocol === 'file:') {
+      document.getElementById('file-warning').hidden = false;
+    }
+    // Friendly message if an edit to js/config.js has a typo
+    window.addEventListener('error', function (e) {
+      var t = document.querySelector('.loader-text');
+      if (t && document.body.classList.contains('is-loading') && e.filename) {
+        t.textContent = 'Oops, there is a typo in ' + e.filename.split('/').slice(-2).join('/') + ' near line ' + e.lineno + ': ' + e.message;
+      }
+    });
+  </script>
+
+  <!-- ================= 3D SCENE ================= -->
+  <div id="scene" aria-hidden="true">
+    <canvas id="garden-canvas"></canvas>
+    <div class="scene-vignette"></div>
+    <div class="scene-grain"></div>
+  </div>
+  <!-- Painted fallback when WebGL is unavailable -->
+  <div id="fallback-bg" aria-hidden="true"></div>
+  <!-- DOM layer for 2D fallbacks of 3D games -->
+  <div id="fallback-play" aria-hidden="true"></div>
+
+  <!-- 3D hover label -->
+  <div id="hover-label" class="hover-label" aria-hidden="true"></div>
+
+  <!-- ================= LOADER ================= -->
+  <div id="loader" role="status" aria-live="polite">
+    <div class="loader-bloom" aria-hidden="true">
+      <span></span><span></span><span></span><span></span><span></span><span></span>
+    </div>
+    <p class="loader-text">Planting the garden…</p>
+    <div class="loader-bar"><i id="loader-progress"></i></div>
+  </div>
+
+  <!-- ================= WELCOME ================= -->
+  <section id="welcome" class="welcome" aria-labelledby="welcome-title">
+    <div class="welcome-inner">
+      <aside id="dedication" class="dedication glass" role="region" aria-labelledby="dedication-title" hidden>
+        <p class="eyebrow">Today, especially</p>
+        <h3 id="dedication-title"></h3>
+        <p id="dedication-text"></p>
+        <button id="dedication-close" class="btn btn-small btn-ghost" type="button">Close</button>
+      </aside>
+      <p class="eyebrow reveal-up" data-cfg="welcome.eyebrow"></p>
+      <h1 id="welcome-title" class="welcome-name reveal-up" style="--d:.25s"></h1>
+      <p class="welcome-title-line reveal-up" style="--d:.5s"><span data-cfg="site.title"></span> · <span data-cfg="site.year"></span></p>
+      <p class="welcome-sub reveal-up" style="--d:.75s" data-cfg="welcome.subtitle"></p>
+      <p class="day-counter reveal-up" style="--d:.9s" id="day-counter" hidden></p>
+      <div class="welcome-actions reveal-up" style="--d:1s">
+        <button id="enter-btn" class="btn btn-primary btn-lg" type="button">
+          <span class="btn-shine"></span><span data-cfg="welcome.enterButton"></span>
+        </button>
+        <button id="enter-quiet-btn" class="btn btn-ghost" type="button" data-cfg="welcome.enterQuietButton"></button>
+      </div>
+      <p class="welcome-hint reveal-up" style="--d:1.25s" data-cfg="welcome.hint"></p>
+    </div>
+  </section>
+
+  <!-- ================= TOP BAR ================= -->
+  <header id="topbar" class="topbar" hidden>
+    <button id="logo-btn" class="logo glass-pill" type="button" aria-label="Home: back to the garden">
+      <span class="logo-mark" aria-hidden="true">✿</span>
+      <span class="logo-text" data-cfg="site.title"></span>
+    </button>
+
+    <nav id="main-nav" class="nav glass-pill" aria-label="Sections">
+      <a href="#garden"   data-section="garden"><span class="nav-ico" aria-hidden="true">❀</span><span class="nav-txt">Garden</span></a>
+      <a href="#gallery"  data-section="gallery"><span class="nav-ico" aria-hidden="true">▢</span><span class="nav-txt">Gallery</span></a>
+      <a href="#games"    data-section="games"><span class="nav-ico" aria-hidden="true">✦</span><span class="nav-txt">Games</span></a>
+      <a href="#timeline" data-section="timeline"><span class="nav-ico" aria-hidden="true">⌇</span><span class="nav-txt">Timeline</span></a>
+      <a href="#letter"   data-section="letter"><span class="nav-ico" aria-hidden="true">✉</span><span class="nav-txt">Letter</span></a>
+      <a href="#question" data-section="question"><span class="nav-ico" aria-hidden="true">♡</span><span class="nav-txt">Question</span></a>
+    </nav>
+
+    <div class="hud">
+      <button id="progress-btn" class="glass-pill hud-chip" type="button" aria-label="Open your progress and surprises">
+        <span class="chip-item" title="Petals collected"><span aria-hidden="true">🌸</span> <b id="petal-count">0</b><span class="sr-only"> petals</span></span>
+        <span class="chip-item" title="Hearts found"><span aria-hidden="true">♥</span> <b id="heart-count">0</b><span class="sr-only"> hearts</span></span>
+        <span class="chip-ring" aria-hidden="true"><svg viewBox="0 0 36 36"><circle cx="18" cy="18" r="15" class="ring-bg"/><circle id="bloom-ring" cx="18" cy="18" r="15" class="ring-fg"/></svg></span>
+      </button>
+      <button id="journal-btn" class="glass-pill icon-btn journal-btn" type="button" aria-label="Open the garden journal">
+        <span aria-hidden="true">📖</span><i class="journal-dot" id="journal-dot" hidden></i>
+      </button>
+      <div class="sound-wrap">
+        <button id="sound-btn" class="glass-pill icon-btn" type="button" aria-label="Sound settings" aria-expanded="false" aria-controls="sound-panel">
+          <span id="sound-icon" aria-hidden="true">♪</span>
+        </button>
+        <div id="sound-panel" class="glass sound-panel" hidden>
+          <div class="now-playing">
+            <canvas id="viz" width="216" height="34" aria-hidden="true"></canvas>
+            <p class="track-title" id="track-title" aria-live="polite">No music yet</p>
+            <p class="track-artist tiny muted" id="track-artist"></p>
+          </div>
+          <div class="sound-row transport">
+            <button id="track-prev" class="btn btn-small btn-ghost icon-only" type="button" aria-label="Previous track">⏮</button>
+            <button id="music-toggle" class="btn btn-small btn-primary" type="button">Play</button>
+            <button id="track-next" class="btn btn-small btn-ghost icon-only" type="button" aria-label="Next track">⏭</button>
+          </div>
+          <div class="sound-row">
+            <label class="slider-label sr-only" for="volume-slider">Volume</label>
+            <span aria-hidden="true" class="tiny muted">🔈</span>
+            <input id="volume-slider" type="range" min="0" max="100" value="55" aria-label="Volume" />
+            <button id="mute-toggle" class="btn btn-small btn-ghost" type="button" aria-pressed="false">Mute</button>
+          </div>
+          <label class="switch-row"><input id="ambient-toggle" type="checkbox" /> <span>Nature sounds (wind, birds, crickets)</span></label>
+          <p id="music-status" class="tiny muted"></p>
+        </div>
+      </div>
+    </div>
+  </header>
+
+  <!-- ================= SECTIONS ================= -->
+  <main id="sections">
+
+    <!-- B. GARDEN (the 3D scene is the content) -->
+    <section id="garden" class="section section-garden" data-section="garden" aria-label="Interactive garden">
+      <div class="garden-hint glass-pill">
+        <span id="garden-intro"></span>
+      </div>
+      <div class="garden-controls">
+        <button class="glass-pill icon-btn" type="button" data-walk="-1" aria-label="Walk forward">▲</button>
+        <button class="glass-pill icon-btn" type="button" data-walk="1" aria-label="Walk back">▼</button>
+      </div>
+    </section>
+
+    <!-- C. GALLERY -->
+    <section id="gallery" class="section section-panel" data-section="gallery" aria-labelledby="gallery-h">
+      <div class="panel glass panel-wide">
+        <header class="panel-head">
+          <h2 id="gallery-h" data-cfg="gallery.heading"></h2>
+          <p class="panel-sub" data-cfg="gallery.subheading"></p>
+          <div class="gallery-actions">
+            <button id="slideshow-btn" class="btn btn-primary" type="button"><span class="btn-shine"></span>▶ Play slideshow</button>
+            <label id="upload-label" class="btn btn-ghost" title="Adds photos to THIS browser only. They are not saved in the project files.">
+              <input id="photo-upload" type="file" accept="image/*" multiple hidden />＋ Add photos <span class="tiny muted">(this browser only)</span>
+            </label>
+          </div>
+          <div id="gallery-cats" class="chips" role="tablist" aria-label="Photo categories"></div>
+        </header>
+        <div id="polaroid-board" class="polaroid-board"></div>
+      </div>
+    </section>
+
+    <!-- D. GAMES -->
+    <section id="games" class="section section-panel" data-section="games" aria-labelledby="games-h">
+      <div class="panel glass panel-wide">
+        <header class="panel-head">
+          <h2 id="games-h">Garden Games</h2>
+          <p class="panel-sub">Seven little games. Play any of them, in any order. Finish them all for a secret.</p>
+        </header>
+        <div id="games-grid" class="games-grid"></div>
+      </div>
+    </section>
+
+    <!-- E. TIMELINE -->
+    <section id="timeline" class="section section-panel" data-section="timeline" aria-labelledby="timeline-h">
+      <div class="panel glass panel-wide panel-scroll" id="timeline-scroll">
+        <header class="panel-head">
+          <h2 id="timeline-h" data-cfg="timeline.heading"></h2>
+          <p class="panel-sub" data-cfg="timeline.subheading"></p>
+        </header>
+        <ol id="timeline-list" class="timeline"></ol>
+      </div>
+    </section>
+
+    <!-- F. LETTER -->
+    <section id="letter" class="section section-panel" data-section="letter" aria-labelledby="letter-h">
+      <article class="panel glass letter-paper panel-scroll">
+        <p class="eyebrow" id="letter-h" data-cfg="letter.heading"></p>
+        <div id="letter-body" class="letter-body"></div>
+        <div class="letter-actions">
+          <button id="letter-replay" class="btn btn-ghost btn-small" type="button">↺ Read again</button>
+          <a href="#question" class="btn btn-primary btn-small"><span class="btn-shine"></span>Continue ♡</a>
+        </div>
+      </article>
+    </section>
+
+    <!-- G. FINAL QUESTION -->
+    <section id="question" class="section section-question" data-section="question" aria-labelledby="q-question">
+      <div id="question-stage" class="question-stage reveal-seq">
+        <p class="q-preface" data-cfg="finale.preface"></p>
+        <p class="q-message" data-cfg="finale.message"></p>
+        <h2 id="q-question" class="q-question" data-cfg="finale.question"></h2>
+        <div class="q-buttons" id="q-buttons">
+          <button id="yes-btn" class="btn btn-primary btn-lg btn-yes" type="button"><span class="btn-shine"></span><span data-cfg="finale.yesButton"></span></button>
+          <button id="maybe-btn" class="btn btn-ghost btn-maybe" type="button" data-cfg="finale.playfulButton"></button>
+        </div>
+        <p id="q-reply" class="q-reply" aria-live="polite"></p>
+      </div>
+    </section>
+  </main>
+
+  <!-- Explore-mode banner (hearts / butterfly games) -->
+  <div id="explore-banner" class="explore-banner glass-pill" hidden>
+    <span id="explore-text"></span>
+    <button id="explore-hint" class="btn btn-small btn-ghost" type="button">Hint</button>
+    <button id="explore-exit" class="btn btn-small" type="button">Done</button>
+  </div>
+
+  <!-- ================= MODALS ================= -->
+  <div id="modal" class="modal" role="dialog" aria-modal="true" aria-labelledby="modal-title" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass" tabindex="-1">
+      <button class="modal-close icon-btn glass-pill" type="button" aria-label="Close" data-close>✕</button>
+      <div class="modal-ornament" aria-hidden="true">✿</div>
+      <h3 id="modal-title"></h3>
+      <div id="modal-body"></div>
+      <div id="modal-actions" class="modal-actions"></div>
+    </div>
+  </div>
+
+  <div id="game-modal" class="modal game-modal" role="dialog" aria-modal="true" aria-labelledby="game-title" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <div class="modal-card glass game-card-shell" tabindex="-1">
+      <button class="modal-close icon-btn glass-pill" type="button" aria-label="Close game" data-close>✕</button>
+      <h3 id="game-title"></h3>
+      <div id="game-root" class="game-root"></div>
+    </div>
+  </div>
+
+  <div id="lightbox" class="lightbox" role="dialog" aria-modal="true" aria-label="Photo viewer" hidden>
+    <div class="modal-backdrop" data-close></div>
+    <figure class="lightbox-figure">
+      <div class="lightbox-frame"><img id="lightbox-img" alt="" /></div>
+      <figcaption><span id="lightbox-caption"></span><time id="lightbox-date"></time><span id="lightbox-badge" class="temp-badge" hidden>Temporary · this browser only</span></figcaption>
+    </figure>
+    <button class="lb-nav lb-prev glass-pill icon-btn" type="button" aria-label="Previous photo">‹</button>
+    <button class="lb-nav lb-next glass-pill icon-btn" type="button" aria-label="Next photo">›</button>
+    <div class="lb-bar">
+      <button id="lb-play" class="btn btn-small" type="button">Pause</button>
+      <span id="lb-counter" class="tiny"></span>
+      <button id="lb-blur" class="btn btn-small btn-ghost" type="button" aria-pressed="true" title="Blur the garden behind the photo">◐ Blur</button>
+      <button class="btn btn-small btn-ghost" type="button" data-close>Close</button>
+    </div>
+    <div class="lb-progress"><i id="lb-progress"></i></div>
+  </div>
+
+  <div id="toast" class="toast glass-pill" role="status" aria-live="polite"></div>
+  <aside id="discovery" class="discovery glass" role="status" aria-live="polite" hidden>
+    <p class="discovery-eyebrow">✦ A new page in your journal</p>
+    <h4 id="discovery-title"></h4>
+    <p id="discovery-text"></p>
+    <button id="discovery-open" class="btn btn-small" type="button">Open the journal</button>
+  </aside>
+  <button id="config-notes" class="config-notes glass-pill" type="button" hidden></button>
+
+  <!-- Cinematic ending overlay -->
+  <div id="ending" class="ending" hidden>
+    <button id="ending-skip" class="btn btn-small btn-ghost ending-skip" type="button"></button>
+    <div class="ending-envelope" id="ending-envelope" hidden>
+      <div class="envelope" id="envelope">
+        <div class="env-back"></div>
+        <div class="env-letter">
+          <h2 id="ending-title"></h2>
+          <div id="ending-letter"></div>
+          <p class="env-sign" id="ending-sign"></p>
+          <p class="ps" data-cfg="finale.finalSurprise"></p>
+        </div>
+        <div class="env-front"></div>
+        <div class="env-flap"></div>
+        <div class="env-seal" aria-hidden="true">✿</div>
+      </div>
+    </div>
+    <div class="ending-final" id="ending-final" hidden>
+      <p class="closing-line" data-cfg="finale.closingLine"></p>
+      <p class="closing-names"><span data-cfg="site.senderName"></span> <span class="amp">&amp;</span> <span data-cfg="site.recipientName"></span></p>
+      <p class="day-counter" id="ending-days" hidden></p>
+      <div class="closing-actions">
+        <button id="replay-btn" class="btn btn-ghost btn-small" type="button" data-cfg="finale.replayButton"></button>
+        <button id="ending-letter-btn" class="btn btn-ghost btn-small" type="button">✉ Read the letter again</button>
+        <button id="closing-garden-btn" class="btn btn-primary btn-small" type="button"><span class="btn-shine"></span>Back to the garden</button>
+      </div>
+    </div>
+  </div>
+  <div id="petal-layer" aria-hidden="true"></div>
+
+  <noscript><div class="file-warning"><div class="glass card"><p>This garden needs JavaScript to bloom.</p></div></div></noscript>
+
+  <script type="module" src="js/main.js"></script>
+</body>
+</html>
